@@ -1,15 +1,19 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import TYPE_CHECKING
 from uuid import UUID
 
-from app.domain.entities import AnswerOption, QuestionResultStatus
+from app.domain.entities.question_attempt import QuestionResultStatus
 from app.domain.exceptions import (
     InvalidQuestionError,
     InvalidQuestionResultError,
     QuestionAlreadySolvedError,
     QuestionAttemptLimitExceededError,
 )
+
+if TYPE_CHECKING:
+    from app.domain.entities import AnswerOption
 
 
 class QuestionType(StrEnum):

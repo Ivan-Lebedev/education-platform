@@ -16,7 +16,6 @@ __all__ = [
     'QuestionType',
     'QuestionAttempt',
     'QuestionResultStatus',
-    'QuestionResultStatus',
     'Section',
     'User',
     'UserRole',
