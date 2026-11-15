@@ -13,7 +13,7 @@ from app.domain.exceptions import (
 )
 
 if TYPE_CHECKING:
-    from app.domain.entities import AnswerOption
+    from app.domain.entities.answer_option import AnswerOption
 
 
 class QuestionType(StrEnum):
@@ -110,7 +110,7 @@ class Question:
 
     def validate_answer_options_configuration(
         self,
-        answer_options: Sequence['AnswerOption'],
+        answer_options: Sequence[AnswerOption],
     ) -> None:
         """
         Проверка корректности конфигурации вариантов ответа для вопроса.
@@ -188,7 +188,7 @@ class Question:
     def is_correct_selection(
         self,
         selected_option_ids: Sequence[UUID],
-        answer_options: Sequence['AnswerOption'],
+        answer_options: Sequence[AnswerOption],
     ) -> bool:
         """
         Проверка корректности выбранных вариантов ответов на вопрос.
@@ -226,7 +226,7 @@ class Question:
     def resolve_result_status(
         self,
         selected_option_ids: Sequence[UUID],
-        answer_options: Sequence['AnswerOption'],
+        answer_options: Sequence[AnswerOption],
     ) -> QuestionResultStatus:
         if self.is_correct_selection(selected_option_ids, answer_options):
             return QuestionResultStatus.CORRECT
@@ -235,7 +235,7 @@ class Question:
     def resolve_awarded_points(
         self,
         selected_option_ids: Sequence[UUID],
-        answer_options: Sequence['AnswerOption'],
+        answer_options: Sequence[AnswerOption],
     ) -> int:
         if self.is_correct_selection(selected_option_ids, answer_options):
             return self.reward_points
