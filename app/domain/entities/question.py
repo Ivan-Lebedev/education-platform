@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING
 from uuid import UUID
 
+from app.domain.entities.answer_option import AnswerOption
 from app.domain.entities.question_attempt import QuestionResultStatus
 from app.domain.exceptions import (
     InvalidQuestionError,
@@ -12,13 +12,10 @@ from app.domain.exceptions import (
     QuestionAttemptLimitExceededError,
 )
 
-if TYPE_CHECKING:
-    from app.domain.entities.answer_option import AnswerOption
-
 
 class QuestionType(StrEnum):
     """
-    "Варианты значений поля 'question_type' сущности 'Вопрос'."
+    Варианты значений поля 'question_type' сущности 'Вопрос'.
 
     Attributes:
         SINGLE_CHOICE (str): Студент должен выбрать ровно один вариант.
@@ -40,7 +37,7 @@ class Question:
         text (str): Формулировка вопроса.
         position (int): Порядковый номер вопроса внутри раздела.
         question_type (QuestionType): Тип вопроса.
-        answer_option_ids list[UUID]: Варианты ответа на вопрос.
+        answer_option_ids (list[UUID]): Варианты ответа на вопрос.
         max_attempts (int): Количество разрешенных попыток ответа.
         reward_points (int): Количество учебных баллов, получаемых студентом за верный ответ.
     """
@@ -75,6 +72,17 @@ class Question:
         max_attempts: int,
         reward_points: int,
     ) -> None:
+        """
+        Обновляет изменяемые атрибуты вопроса и проверяет локальные инварианты.
+
+        Смена типа вопроса может нарушить конфигурацию вариантов ответа
+        (например, при переходе к типу с множественным выбором при наличии 1 правильного варианта).
+        После изменения типа вопроса необходимо перепроверить корректность конфигурации.
+
+        Raises:
+            InvalidQuestionError: Если нарушены локальные инварианты вопроса.
+        """
+
         self.text = text
         self.position = position
         self.question_type = question_type
@@ -91,20 +99,22 @@ class Question:
             self.answer_option_ids.remove(answer_option_id)
 
     def has_answer_options(self) -> bool:
+        """Имеет ли вопрос УИН вариантов ответов."""
+
         return bool(self.answer_option_ids)
 
     def is_single_choice(self) -> bool:
-        "Является ли вопрос одиночным выбором."
+        """Является ли вопрос одиночным выбором."""
 
         return self.question_type is QuestionType.SINGLE_CHOICE
 
     def is_multiple_choice(self) -> bool:
-        "Является ли вопрос множественным выбором."
+        """Является ли вопрос множественным выбором."""
 
         return self.question_type is QuestionType.MULTIPLE_CHOICE
 
     def allows_multiple_answers(self) -> bool:
-        "Можно ли выбрать несколько ответов."
+        """Можно ли выбрать несколько ответов."""
 
         return self.is_multiple_choice()
 
@@ -113,7 +123,7 @@ class Question:
         answer_options: Sequence[AnswerOption],
     ) -> None:
         """
-        Проверка корректности конфигурации вариантов ответа для вопроса.
+        Проверяет корректность конфигурации вариантов ответа для вопроса.
 
         Метод применяет бизнес-правила, зависящие от типа вопроса (одиночный или
         множественный выбор), и выбрасывает исключение при нарушении любого из них.
@@ -125,7 +135,7 @@ class Question:
             4. Для множественного выбора (MULTIPLE_CHOICE): минимум два правильных варианта.
 
         Args:
-            answer_options (Sequence[AnswerOption]): Список вариантов ответа для проверки.
+            answer_options (Sequence[AnswerOption]): Все возможные варианты ответов на вопрос.
 
         Raises:
             InvalidQuestionError: Если нарушено хотя бы одно правило валидации.
@@ -158,6 +168,9 @@ class Question:
             existing_attempts_count (int): Текущее количество реализованных попыток
                 ответа на вопрос.
             has_correct_attempt (bool): Имеется ли уже успешная попытка.
+
+        Returns:
+            bool: `True`, если попытка разрешена, иначе `False`.
         """
 
         if has_correct_attempt:
@@ -168,7 +181,7 @@ class Question:
         self, existing_attempts_count: int, has_correct_attempt: bool = False
     ) -> None:
         """
-        Проверка доступности попыток для ответа на вопрос.
+        Проверяет доступность попыток для ответа на вопрос.
 
         Args:
             existing_attempts_count (int): Текущее количество реализованных попыток
@@ -191,23 +204,28 @@ class Question:
         answer_options: Sequence[AnswerOption],
     ) -> bool:
         """
-        Проверка корректности выбранных вариантов ответов на вопрос.
+        Определяет, является ли ответ студента правильным.
+
+        Перед определением проверяет согласованность входных данных: УИН принимаемых
+        вариантов ответов должны в точности соответствовать УИН возможных ответов на вопрос,
+        а выбранные студентом УИН — принадлежать этим наборам.
+
+        Предполагается, что конфигурация вариантов уже проверена методом
+        `validate_answer_options_configuration`.
 
         Args:
-            selected_option_ids (Sequence[UUID]): Идентификаторы выбранных студентом вариантов
+            selected_option_ids (Sequence[UUID]): УИН выбранных студентом вариантов
                 ответов на вопрос.
-            answer_options (Sequence[AnswerOption]): Полученные из внешнего слоя экземпляры
-                вариантов ответов на вопрос.
-
-        Raises:
-            InvalidQuestionResultError: Если полученные из внешнего слоя экземпляры вариантов
-                ответов на вопрос не совпадают с возможными или среди выбранных студентом
-                идентификаторов вариантов ответов на вопрос имеются те,
-                которые не относятся к текущему вопросу.
+            answer_options (Sequence[AnswerOption]): Все возможные варианты ответов на вопрос.
 
         Returns:
-            bool: Имеется ли полное совпадение выбранных студентом вариантов ответов на вопрос
-                с верными.
+            bool: `True`, если выбранные студентом варианты ответов в точности совпадают
+                с правильными, иначе `False`.
+
+        Raises:
+            InvalidQuestionResultError: Если УИН переданных вариантов ответов на вопрос
+                не совпадают с УИН ответов на вопрос или среди выбранных студентом
+                УИН ответов на вопрос имеются те, которые не принадлежат вопросу.
         """
 
         expected_option_ids = set(self.answer_option_ids)
@@ -228,6 +246,23 @@ class Question:
         selected_option_ids: Sequence[UUID],
         answer_options: Sequence[AnswerOption],
     ) -> QuestionResultStatus:
+        """
+        Определяет статус ответа студента на вопрос.
+
+        Args:
+            selected_option_ids (Sequence[UUID]): УИН выбранных студентом вариантов
+                ответов на вопрос.
+            answer_options (Sequence[AnswerOption]): Все возможные варианты ответов на вопрос.
+
+        Returns:
+            QuestionResultStatus: `CORRECT`, если ответ правильный, иначе `INCORRECT`.
+
+        Raises:
+            InvalidQuestionResultError: Если УИН переданных вариантов ответов на вопрос
+                не совпадают с УИН ответов на вопрос или среди выбранных студентом
+                УИН ответов на вопрос имеются те, которые не принадлежат вопросу.
+        """
+
         if self.is_correct_selection(selected_option_ids, answer_options):
             return QuestionResultStatus.CORRECT
         return QuestionResultStatus.INCORRECT
@@ -237,6 +272,23 @@ class Question:
         selected_option_ids: Sequence[UUID],
         answer_options: Sequence[AnswerOption],
     ) -> int:
+        """
+        Вычисляет сколько баллов положено начислить студенту за ответ на вопрос.
+
+        Args:
+            selected_option_ids (Sequence[UUID]): УИН выбранных студентом вариантов
+                ответов на вопрос.
+            answer_options (Sequence[AnswerOption]): Все возможные варианты ответов на вопрос.
+
+        Returns:
+            int: Количество баллов к начислению за ответ на вопрос при правильном ответе, иначе 0.
+
+        Raises:
+            InvalidQuestionResultError: Если УИН переданных вариантов ответов на вопрос
+                не совпадают с УИН ответов на вопрос или среди выбранных студентом
+                УИН ответов на вопрос имеются те, которые не принадлежат вопросу.
+        """
+
         if self.is_correct_selection(selected_option_ids, answer_options):
             return self.reward_points
         return 0

@@ -4,10 +4,11 @@ from app.application.exceptions import (
     CourseNotFoundError,
     ModuleNotFoundError,
     PermissionDeniedError,
+    QuestionNotFoundError,
     SectionNotFoundError,
 )
 from app.application.interfaces.unit_of_work import UnitOfWork
-from app.domain.entities import Course, Module, Section, User
+from app.domain.entities import Course, Module, Question, Section, User
 
 
 class CourseAccessService:
@@ -123,3 +124,52 @@ class CourseAccessService:
 
         await self.ensure_can_manage_module(actor, section.module_id)
         return section
+
+    async def ensure_can_view_question_results(
+        self,
+        actor: User,
+        question_id: UUID,
+    ) -> Question:
+        """
+        Проверяет может ли текущий пользователь просматривать все результаты ответов
+        на конкретный вопрос.
+
+        Args:
+            actor (User): Сущность 'Пользователь', запрашивающий результаты ответов на вопрос.
+            question_id (UUID): УИН сущности 'Вопрос', результаты которого запрашиваются.
+
+        Returns:
+            Question: Загруженный вопрос, если проверка пройдена.
+
+        Raises:
+            QuestionNotFoundError: Если вопрос с указанным УИН не найден.
+            SectionNotFoundError: Если раздел, содержащий вопрос, не найден.
+            ModuleNotFoundError: Если модуль, содержащий раздел, не найден.
+            CourseNotFoundError: Если курс, содержащий модуль, не найден.
+            PermissionDeniedError: Если пользователь не является ни администратором
+                платформы, ни автором курса, содержащего вопрос.
+        """
+
+        question = await self.uow.questions.get_by_id(question_id)
+        if question is None:
+            raise QuestionNotFoundError('Question not found.')
+
+        section = await self.uow.sections.get_by_id(question.section_id)
+        if section is None:
+            raise SectionNotFoundError('Section not found.')
+
+        module = await self.uow.modules.get_by_id(section.module_id)
+        if module is None:
+            raise ModuleNotFoundError('Module not found.')
+
+        course = await self.uow.courses.get_by_id(module.course_id)
+        if course is None:
+            raise CourseNotFoundError('Course not found.')
+
+        if actor.is_admin():
+            return question
+
+        if actor.is_author() and course.is_owned_by(actor.id):
+            return question
+
+        raise PermissionDeniedError('User cannot view question results.')
