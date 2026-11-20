@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.domain.exceptions import InvalidProgressError
 
+from .module import Module
 from .question_attempt import QuestionAttempt
 from .section import Section
 
@@ -25,6 +26,8 @@ class Progress:
         course_id (UUID): УИН курса, которому принадлежит прогресс.
         completed_question_ids (list[UUID]): УИН решенных студентом вопросов.
         completed_section_ids (list[UUID]): УИН пройденных студентом разделов.
+        completed_module_ids (list[UUID]): УИН пройденных студентом модулей.
+        total_points (int): Общее количество заработанных баллов студентом.
     """
 
     id: UUID
@@ -32,6 +35,8 @@ class Progress:
     course_id: UUID
     completed_question_ids: list[UUID] = field(default_factory=list[UUID])
     completed_section_ids: list[UUID] = field(default_factory=list[UUID])
+    completed_module_ids: list[UUID] = field(default_factory=list[UUID])
+    total_points: int = 0
 
     def __post_init__(self) -> None:
         self._validate()
@@ -41,6 +46,10 @@ class Progress:
             raise InvalidProgressError('Progress cannot contain duplicate completed questions.')
         if len(self.completed_section_ids) != len(set(self.completed_section_ids)):
             raise InvalidProgressError('Progress cannot contain duplicate completed sections.')
+        if len(self.completed_module_ids) != len(set(self.completed_module_ids)):
+            raise InvalidProgressError('Progress cannot contain duplicate completed modules.')
+        if self.total_points < 0:
+            raise InvalidProgressError('Progress total points cannot be negative.')
 
     def has_completed_question(self, question_id: UUID) -> bool:
         """Решен ли указанный вопрос."""
@@ -51,6 +60,11 @@ class Progress:
         """Завершен ли указанный раздел."""
 
         return section_id in self.completed_section_ids
+
+    def has_completed_module(self, module_id: UUID) -> bool:
+        """Завершен ли указанный модуль."""
+
+        return module_id in self.completed_module_ids
 
     def mark_question_completed(self, question_id: UUID) -> None:
         """Помечает вопрос как решенный."""
@@ -64,11 +78,18 @@ class Progress:
         if section_id not in self.completed_section_ids:
             self.completed_section_ids.append(section_id)
 
+    def mark_module_completed(self, module_id: UUID) -> None:
+        """Помечает модуль как завершенный."""
+
+        if module_id not in self.completed_module_ids:
+            self.completed_module_ids.append(module_id)
+
     def apply_correct_attempt(self, attempt: QuestionAttempt) -> bool:
         """
         Обновляет прогресс после попытки решения вопроса.
 
         Отмечает вопрос решенным, если попытка по вопросу завершилась правильно.
+        Добавляет учебные баллы в прогресс при первом решении.
 
         Предполагается, что вопрос, по которому совершена попытка, относится к курсу этого
         прогресса. Попытка хранит только УИН вопроса, а принадлежность вопроса к курсу определяется
@@ -93,8 +114,12 @@ class Progress:
             return False
 
         already_completed = self.has_completed_question(attempt.question_id)
+        if already_completed:
+            return False
+
         self.mark_question_completed(attempt.question_id)
-        return not already_completed
+        self.add_points(attempt.awarded_points)  # type: ignore Завершенная попытка не может иметь полей со значением None.
+        return True
 
     def sync_section_completion(self, section: Section) -> bool:
         """
@@ -122,6 +147,33 @@ class Progress:
         """Возвращает количество завершенных разделов."""
 
         return len(self.completed_section_ids)
+
+    def sync_module_completion(self, module: Module) -> bool:
+        """
+        Отмечает модуль завершённым, если все его разделы завершены.
+
+        Предполагается, что модуль относится к курсу этого прогресса.
+        Проверка принадлежности выполняется в сценарии.
+
+        Args:
+            module (Module): Модуль, завершение которого проверяется.
+
+        Returns:
+            bool: `True`, если модуль отмечен завершённым впервые;
+                `False`, если не все разделы завершены или модуль уже был отмечен.
+        """
+
+        if not module.is_completed_by(self.completed_section_ids):
+            return False
+
+        already_completed = self.has_completed_module(module.id)
+        self.mark_module_completed(module.id)
+        return not already_completed
+
+    def completed_modules_count(self) -> int:
+        """Возвращает количество завершенных модулей."""
+
+        return len(self.completed_module_ids)
 
     def course_completion_ratio(self, total_sections_count: int) -> float:
         """
@@ -156,3 +208,33 @@ class Progress:
         """
 
         return total_sections_count > 0 and len(self.completed_section_ids) >= total_sections_count
+
+    def add_points(self, points: int) -> None:
+        """
+        Добавляет учебные баллы к текущему прогрессу.
+
+        Args:
+            points (int): Количество добавляемых учебных баллов.
+
+        Raises:
+            InvalidProgressError: Если было передано отрицательное количество баллов к зачислению.
+        """
+
+        if points < 0:
+            raise InvalidProgressError('Progress points increment cannot be negative.')
+        self.total_points += points
+
+    def has_any_points(self) -> bool:
+        """Заработал ли студент учебные баллы за прохождение курса."""
+
+        return self.total_points > 0
+
+    def is_empty(self) -> bool:
+        """Имеется ли прогресс выполнения курса."""
+
+        return (
+            not self.completed_question_ids
+            and not self.completed_section_ids
+            and not self.completed_module_ids
+            and self.total_points == 0
+        )
