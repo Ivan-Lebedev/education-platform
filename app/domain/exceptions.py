@@ -58,3 +58,7 @@ class QuestionAlreadySolvedError(DomainError):
     Исключение, возникающее когда пользователь пытается ответить на вопрос,
     при наличии положительной попытки, сделанной ранее.
     """
+
+
+class InvalidProgressError(DomainError):
+    """Общее исключение сущности 'Прогресс'."""
