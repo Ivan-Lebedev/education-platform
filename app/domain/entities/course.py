@@ -11,7 +11,7 @@ class Course:
     вокруг которой строится образовательная платформа.
 
     Attributes:
-        id (UUID): УИН экземпляра сущности.
+        id (UUID):
         author_id (UUID): УИН автора, которому принадлежит курс.
         title (str): Название.
         description (str): Описание.

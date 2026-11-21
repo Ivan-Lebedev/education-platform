@@ -9,7 +9,7 @@ class SectionModel(Base):
     SQLAlchemy-модель сущности 'Раздел'.
 
     Attributes:
-        id (str): УИН экземпляра.
+        id (str): УИН экземпляра модели.
         module_id (str): УИН экземпляра модуля, в который входит раздел.
         title (str): Название раздела.
         description (str): Описание раздела.

@@ -9,7 +9,7 @@ class ModuleModel(Base):
     SQLAlchemy-модель сущности 'Модуль'.
 
     Attributes:
-        id (str): УИН экземпляра.
+        id (str): УИН экземпляра модели.
         course_id (str): УИН экземпляра курса, в который входит модуль.
         title (str): Название модуля.
         description (str): Описание модуля.

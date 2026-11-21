@@ -21,7 +21,7 @@ class Progress:
     к допустимому диапазону самостоятельно.
 
     Attributes:
-        id (UUID): УИН экземпляра сущности.
+        id (UUID):
         student_id (UUID): УИН студента, которому принадлежит прогресс.
         course_id (UUID): УИН курса, которому принадлежит прогресс.
         completed_question_ids (list[UUID]): УИН решенных студентом вопросов.

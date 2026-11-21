@@ -9,7 +9,7 @@ class LectureModel(Base):
     SQLAlchemy-модель сущности 'Лекция'.
 
     Attributes:
-        id (str): УИН экземпляра.
+        id (str): УИН экземпляра модели.
         section_id (str): УИН экземпляра раздела, в который входит лекция.
         title (str): Название лекции.
         content (str): Содержание лекции.
