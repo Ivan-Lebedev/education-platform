@@ -1,3 +1,12 @@
+from app.presentation.api.schemas.questions import (
+    AnswerOptionResponse,
+    CreateAnswerOptionRequest,
+    CreateQuestionRequest,
+    QuestionResponse,
+    UpdateAnswerOptionRequest,
+    UpdateQuestionRequest,
+)
+
 from .auth import (
     CurrentUserResponse,
     LoginRequest,
@@ -22,6 +31,11 @@ from .modules import (
     ModuleResponse,
     UpdateModuleRequest,
 )
+from .question_attempts import (
+    QuestionAttemptResultResponse,
+    StartQuestionAttemptResponse,
+    SubmitQuestionAnswerRequest,
+)
 from .sections import (
     CreateSectionRequest,
     SectionResponse,
@@ -29,6 +43,12 @@ from .sections import (
 )
 
 __all__ = [
+    'CreateQuestionRequest',
+    'UpdateQuestionRequest',
+    'QuestionResponse',
+    'CreateAnswerOptionRequest',
+    'UpdateAnswerOptionRequest',
+    'AnswerOptionResponse',
     'CurrentUserResponse',
     'LoginRequest',
     'RegisteredUserResponse',
@@ -46,6 +66,9 @@ __all__ = [
     'CreateModuleRequest',
     'UpdateModuleRequest',
     'ModuleResponse',
+    'StartQuestionAttemptResponse',
+    'SubmitQuestionAnswerRequest',
+    'QuestionAttemptResultResponse',
     'CreateSectionRequest',
     'UpdateSectionRequest',
     'SectionResponse',

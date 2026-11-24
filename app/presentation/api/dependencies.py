@@ -6,9 +6,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.application.interfaces.services import PasswordHasher
 from app.application.interfaces.services.token_service import TokenService
 from app.application.use_cases import (
+    CreateAnswerOptionUseCase,
     CreateCourseUseCase,
     CreateLectureUseCase,
     CreateModuleUseCase,
+    CreateQuestionUseCase,
     CreateSectionUseCase,
     DeleteCourseUseCase,
     DeleteLectureUseCase,
@@ -18,11 +20,16 @@ from app.application.use_cases import (
     GetCoursesUseCase,
     GetCourseUseCase,
     GetLectureUseCase,
+    GetQuestionAttemptResultUseCase,
     LoginUserUseCase,
     RegisterUserUseCase,
+    StartQuestionAttemptUseCase,
+    SubmitQuestionAnswerUseCase,
+    UpdateAnswerOptionUseCase,
     UpdateCourseUseCase,
     UpdateLectureUseCase,
     UpdateModuleUseCase,
+    UpdateQuestionUseCase,
     UpdateSectionUseCase,
 )
 from app.domain.entities import User
@@ -263,3 +270,82 @@ async def get_current_admin(
     if not current_user.can_manage_platform():
         raise PermissionDeniedError('Admin access is required.')
     return current_user
+
+
+async def get_current_author_or_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """
+    Провайдер зависимости для получения аутентифицированного пользователя из JWT-токена.
+
+    Расширяет провайдер `get_current_user`, добавляя проверку прав управления учебным контентом.
+    Используется в защищённых маршрутах для проверки прав администратора
+    или авторства пользователя, отправившего запрос.
+
+    Сначала выполняется аутентификация через `get_current_user` (извлечение и валидация
+    JWT-токена, извлечение пользователя, отправившего запрос, из БД),
+    затем проверяется право управления учебным контентом у пользователя.
+
+    Args:
+        current_user (User): Аутентифицированный пользователь, полученный через
+            провайдер `get_current_user`.
+
+    Returns:
+        User: Экземпляр аутентифицированного пользователя с правами управления учебным контентом.
+
+    Raises:
+        AuthenticationError: Если учётные данные отсутствуют, токен невалиден
+            или пользователь не найден (наследуется от `get_current_user`).
+        PermissionDeniedError: Если пользователь аутентифицирован, но не имеет
+            прав управления контентом.
+    """
+
+    if not current_user.can_manage_content():
+        raise PermissionDeniedError('Author or admin access is required.')
+    return current_user
+
+
+def get_create_question_use_case() -> CreateQuestionUseCase:
+    """Провайдер зависимости, возвращающий сценарий создания вопроса из раздела модуля курса."""
+
+    return CreateQuestionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_update_question_use_case() -> UpdateQuestionUseCase:
+    """Провайдер зависимости, возвращающий сценарий обновления вопроса из раздела модуля курса."""
+
+    return UpdateQuestionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_create_answer_option_use_case() -> CreateAnswerOptionUseCase:
+    """Провайдер зависимости, возвращающий сценарий создания ответа на вопрос."""
+
+    return CreateAnswerOptionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_update_answer_option_use_case() -> UpdateAnswerOptionUseCase:
+    """Провайдер зависимости, возвращающий сценарий обновления ответа на вопрос."""
+
+    return UpdateAnswerOptionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_start_question_attempt_use_case() -> StartQuestionAttemptUseCase:
+    """Провайдер зависимости, возвращающий сценарий намеренья создать попытку ответа на вопрос."""
+
+    return StartQuestionAttemptUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_submit_question_answer_use_case() -> SubmitQuestionAnswerUseCase:
+    """Провайдер зависимости, возвращающий сценарий создания попытки ответа на вопрос."""
+
+    return SubmitQuestionAnswerUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_get_question_attempt_result_use_case() -> GetQuestionAttemptResultUseCase:
+    """
+    Провайдер зависимости, возвращающий сценарий получения результата попытки ответа на вопрос.
+    """
+
+    return GetQuestionAttemptResultUseCase(
+        uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory)
+    )
