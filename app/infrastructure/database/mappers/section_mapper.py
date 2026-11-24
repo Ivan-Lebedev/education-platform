@@ -5,7 +5,7 @@ from app.infrastructure.database.models.section_model import SectionModel
 
 
 class SectionMapper:
-    "Преобразователь сущности 'Раздела' между доменной и SQLAlchemy моделями."
+    """Преобразователь сущности 'Раздела' между доменной и SQLAlchemy моделями."""
 
     @staticmethod
     def to_domain(model: SectionModel) -> Section:
@@ -17,6 +17,9 @@ class SectionMapper:
             position=model.position,
             lecture_ids=[
                 UUID(lecture.id) for lecture in sorted(model.lectures, key=lambda x: x.position)
+            ],
+            question_ids=[
+                UUID(question.id) for question in sorted(model.questions, key=lambda x: x.position)
             ],
         )
 

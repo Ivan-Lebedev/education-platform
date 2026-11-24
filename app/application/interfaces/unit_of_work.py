@@ -6,6 +6,7 @@ from .repositories import (
     CourseRepository,
     LectureRepository,
     ModuleRepository,
+    ProgressRepository,
     QuestionAttemptRepository,
     QuestionRepository,
     SectionRepository,
@@ -30,6 +31,7 @@ class UnitOfWork(ABC):
     questions: QuestionRepository
     question_attempts: QuestionAttemptRepository
     answer_options: AnswerOptionRepository
+    progress: ProgressRepository
     users: UserRepository
 
     @abstractmethod

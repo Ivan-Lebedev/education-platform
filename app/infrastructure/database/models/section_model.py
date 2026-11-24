@@ -16,7 +16,8 @@ class SectionModel(Base):
         position (int): Позиционный номер раздела в составе модуля.
 
         module (ModuleModel): Связь N:1. Модуль, в который входит раздел.
-        lectures (List[LectureModel]): Связь 1:N. Лекции, которые входят в раздел.
+        lectures (list[LectureModel]): Связь 1:N. Лекции, которые входят в раздел.
+        questions (list[QuestionModel]): Связь 1:N. Вопросы, которые входят в раздел.
     """
 
     __tablename__ = 'sections'
@@ -33,4 +34,11 @@ class SectionModel(Base):
         back_populates='section',
         cascade='all, delete-orphan',
         order_by='LectureModel.position',
+    )
+
+    questions = relationship(
+        'QuestionModel',
+        back_populates='section',
+        cascade='all, delete-orphan',
+        order_by='QuestionModel.position',
     )

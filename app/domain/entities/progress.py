@@ -23,7 +23,7 @@ class Progress:
     Attributes:
         id (UUID):
         student_id (UUID): УИН студента, которому принадлежит прогресс.
-        course_id (UUID): УИН курса, которому принадлежит прогресс.
+        course_id (UUID): УИН курса, внутри которого накапливается прогресс.
         completed_question_ids (list[UUID]): УИН решенных студентом вопросов.
         completed_section_ids (list[UUID]): УИН пройденных студентом разделов.
         completed_module_ids (list[UUID]): УИН пройденных студентом модулей.
