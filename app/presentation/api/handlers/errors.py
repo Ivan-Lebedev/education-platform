@@ -21,14 +21,32 @@ from app.presentation.exceptions import (
 
 
 def build_error_response(error: str, message: str, status_code: int) -> JSONResponse:
-    "Конструктор для создания HTTP-ответов при возникновении внутренних ошибок системы."
+    """
+    Формирует JSON-ответ об ошибке в формате `ErrorResponse`.
+
+    Сообщение передаётся клиенту без фильтрации: предполагается,
+    что тексты исключений предназначены для внешнего чтения.
+
+    Args:
+        error (str): Машиночитаемый код ошибки, например 'course_not_found'.
+        message (str): Человекочитаемое описание для клиента, например 'Course not found.'.
+        status_code (int): HTTP-статус ответа.
+
+    Returns:
+        JSONResponse: Ответ с телом `{'error': ..., 'message': ...}`.
+    """
 
     payload = ErrorResponse(error=error, message=message)
     return JSONResponse(status_code=status_code, content=payload.model_dump())
 
 
 async def domain_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибок доменного слоя."
+    """
+    Возвращает 400 `domain_error` для `DomainError`.
+
+    Применяется ко всем подклассам `DomainError`, для которых не зарегистрирован
+    отдельный обработчик.
+    """
 
     return build_error_response(
         error='domain_error',
@@ -38,7 +56,12 @@ async def domain_error_handler(request: Request, exc: Exception) -> JSONResponse
 
 
 async def application_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибок слоя приложения."
+    """
+    Возвращает 400 `application_error` для `ApplicationError`.
+
+    Применяется ко всем подклассам `ApplicationError`, для которых не зарегистрирован
+    отдельный обработчик.
+    """
 
     return build_error_response(
         error='application_error',
@@ -48,7 +71,7 @@ async def application_error_handler(request: Request, exc: Exception) -> JSONRes
 
 
 async def course_not_found_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибки, возникшей при отсутствии запрашиваемого курса."
+    """Возвращает 404 `course_not_found` для `CourseNotFoundError`."""
 
     return build_error_response(
         error='course_not_found',
@@ -58,7 +81,7 @@ async def course_not_found_handler(request: Request, exc: Exception) -> JSONResp
 
 
 async def module_not_found_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибки, возникшей при отсутствии запрашиваемого модуля курса."
+    """Возвращает 404 `module_not_found` для `ModuleNotFoundError`."""
 
     return build_error_response(
         error='module_not_found',
@@ -68,7 +91,7 @@ async def module_not_found_handler(request: Request, exc: Exception) -> JSONResp
 
 
 async def section_not_found_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибки, возникшей при отсутствии запрашиваемого раздела модуля курса."
+    """Возвращает 404 `section_not_found` для `SectionNotFoundError`."""
 
     return build_error_response(
         error='section_not_found',
@@ -78,7 +101,7 @@ async def section_not_found_handler(request: Request, exc: Exception) -> JSONRes
 
 
 async def lecture_not_found_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибки, возникшей при отсутствии запрашиваемого лекции из раздела модуля курса."
+    """Возвращает 404 `lecture_not_found` для `LectureNotFoundError`."""
 
     return build_error_response(
         error='lecture_not_found',
@@ -88,7 +111,7 @@ async def lecture_not_found_handler(request: Request, exc: Exception) -> JSONRes
 
 
 async def authentication_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    "Обработчик ошибки, возникшей при аутентификации."
+    """Возвращает 401 `authentication_error` для `AuthenticationError`."""
 
     return build_error_response(
         error='authentication_error',
@@ -101,6 +124,8 @@ async def application_permission_denied_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
+    """Возвращает 403 `permission_denied` для `PermissionDeniedError` из прикладного слоя."""
+
     return build_error_response(
         error='permission_denied',
         message=str(exc),
@@ -112,6 +137,8 @@ async def presentation_permission_denied_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
+    """Возвращает 403 `permission_denied` для `PermissionDeniedError` из презентационного слоя."""
+
     return build_error_response(
         error='permission_denied',
         message=str(exc),
@@ -120,6 +147,8 @@ async def presentation_permission_denied_handler(
 
 
 async def question_not_found_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Возвращает 404 `question_not_found` для `QuestionNotFoundError`."""
+
     return build_error_response(
         error='question_not_found',
         message=str(exc),
@@ -131,6 +160,8 @@ async def answer_option_not_found_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
+    """Возвращает 404 `answer_option_not_found` для `AnswerOptionNotFoundError`."""
+
     return build_error_response(
         error='answer_option_not_found',
         message=str(exc),
@@ -142,6 +173,8 @@ async def question_attempt_not_found_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
+    """Возвращает 404 `question_attempt_not_found` для `QuestionAttemptNotFoundError`."""
+
     return build_error_response(
         error='question_attempt_not_found',
         message=str(exc),
@@ -151,8 +184,10 @@ async def question_attempt_not_found_handler(
 
 def register_exception_handlers(app: FastAPI) -> None:
     """
-    Функция для сопоставления возникающих внутренних ошибок системы с их обработчиками,
-    а также их регистрации в приложении.
+    Сопоставляет ожидаемые ошибки с их обработчиками и регистрирует их в приложении.
+
+    Args:
+        app (FastAPI): Приложение, в котором регистрируются обработчики.
     """
 
     app.add_exception_handler(DomainError, domain_error_handler)
