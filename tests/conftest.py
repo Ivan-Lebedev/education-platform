@@ -157,7 +157,9 @@ async def clear_database(session_factory: async_sessionmaker[AsyncSession]) -> N
 
 
 @pytest_asyncio.fixture
-async def seeded_course_tree(session_factory: async_sessionmaker[AsyncSession]) -> SimpleNamespace:
+async def seeded_course_tree(
+    session_factory: async_sessionmaker[AsyncSession], seeded_admin_user: UserModel
+) -> SimpleNamespace:
     """
     Создаёт минимальное дерево контента для тестов: курс → модуль → секция → лекция.
 
@@ -166,6 +168,7 @@ async def seeded_course_tree(session_factory: async_sessionmaker[AsyncSession]) 
 
     Args:
         session_factory: Тестовая фабрика асинхронных сессий.
+        seeded_admin_user: Администратор-создатель курса.
 
     Returns:
         SimpleNamespace: Объект с идентификаторами и значениями созданного дерева.
@@ -179,6 +182,7 @@ async def seeded_course_tree(session_factory: async_sessionmaker[AsyncSession]) 
     async with session_factory() as session:
         course = CourseModel(
             id=course_id,
+            author_id=seeded_admin_user.id,
             title='FastAPI course',
             description='Clean architecture in practice.',
         )
