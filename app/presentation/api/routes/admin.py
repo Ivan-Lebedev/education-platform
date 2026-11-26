@@ -94,8 +94,6 @@ async def create_course(
     actor: User = Depends(get_current_author_or_admin),
     use_case: CreateCourseUseCase = Depends(get_create_course_use_case),
 ) -> CourseResponse:
-    "Создание курса."
-
     result = await use_case.execute(
         CreateCourseCommand(
             actor=actor,
@@ -128,8 +126,6 @@ async def update_course(
     actor: User = Depends(get_current_author_or_admin),
     use_case: UpdateCourseUseCase = Depends(get_update_course_use_case),
 ) -> CourseResponse:
-    "Обновление курса."
-
     result = await use_case.execute(
         UpdateCourseCommand(
             actor=actor,
@@ -185,8 +181,6 @@ async def create_module(
     actor: User = Depends(get_current_author_or_admin),
     use_case: CreateModuleUseCase = Depends(get_create_module_use_case),
 ) -> ModuleResponse:
-    "Создание модуля курса."
-
     result = await use_case.execute(
         CreateModuleCommand(
             actor=actor,
@@ -221,8 +215,6 @@ async def update_module(
     actor: User = Depends(get_current_author_or_admin),
     use_case: UpdateModuleUseCase = Depends(get_update_module_use_case),
 ) -> ModuleResponse:
-    "Обновление модуля курса."
-
     result = await use_case.execute(
         UpdateModuleCommand(
             actor=actor,
@@ -279,8 +271,6 @@ async def create_section(
     actor: User = Depends(get_current_author_or_admin),
     use_case: CreateSectionUseCase = Depends(get_create_section_use_case),
 ) -> SectionResponse:
-    "Создание раздела модуля курса."
-
     result = await use_case.execute(
         CreateSectionCommand(
             actor=actor,
@@ -315,8 +305,6 @@ async def update_section(
     actor: User = Depends(get_current_author_or_admin),
     use_case: UpdateSectionUseCase = Depends(get_update_section_use_case),
 ) -> SectionResponse:
-    "Обновление раздела модуля курса."
-
     result = await use_case.execute(
         UpdateSectionCommand(
             actor=actor,

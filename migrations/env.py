@@ -14,6 +14,8 @@ from app.infrastructure.database.models import Base
 config = context.config
 settings = get_settings()
 
+config.set_main_option('sqlalchemy.url', settings.database_url)
+
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:

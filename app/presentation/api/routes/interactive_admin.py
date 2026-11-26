@@ -59,8 +59,6 @@ async def create_question(
     actor: User = Depends(get_current_author_or_admin),
     use_case: CreateQuestionUseCase = Depends(get_create_question_use_case),
 ) -> QuestionResponse:
-    """Создание вопроса."""
-
     result = await use_case.execute(
         CreateQuestionCommand(
             actor=actor,
@@ -80,6 +78,14 @@ async def create_question(
     response_model=QuestionResponse,
     summary='Update question',
     description='Updates an existing question if it can still be changed safely.',
+    responses={
+        400: {
+            'description': (
+                'The answer cannot be updated, for example because the question is already solved.'
+            ),
+            'model': ErrorResponse,
+        },
+    },
 )
 async def update_question(
     question_id: UUID,
@@ -87,8 +93,6 @@ async def update_question(
     actor: User = Depends(get_current_author_or_admin),
     use_case: UpdateQuestionUseCase = Depends(get_update_question_use_case),
 ) -> QuestionResponse:
-    """Обновление вопроса."""
-
     result = await use_case.execute(
         UpdateQuestionCommand(
             actor=actor,
@@ -116,8 +120,6 @@ async def create_answer_option(
     actor: User = Depends(get_current_author_or_admin),
     use_case: CreateAnswerOptionUseCase = Depends(get_create_answer_option_use_case),
 ) -> AnswerOptionResponse:
-    """Создание варианта ответа на вопрос."""
-
     result = await use_case.execute(
         CreateAnswerOptionCommand(
             actor=actor,
@@ -142,8 +144,6 @@ async def update_answer_option(
     actor: User = Depends(get_current_author_or_admin),
     use_case: UpdateAnswerOptionUseCase = Depends(get_update_answer_option_use_case),
 ) -> AnswerOptionResponse:
-    """Обновление варианта ответа на вопрос."""
-
     result = await use_case.execute(
         UpdateAnswerOptionCommand(
             actor=actor,

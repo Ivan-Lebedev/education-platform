@@ -51,8 +51,6 @@ async def start_question_attempt(
     actor: User = Depends(get_current_user),
     use_case: StartQuestionAttemptUseCase = Depends(get_start_question_attempt_use_case),
 ) -> StartQuestionAttemptResponse:
-    """Намеренье совершить попытку ответа на вопрос."""
-
     result = await use_case.execute(
         StartQuestionAttemptCommand(
             actor=actor,
@@ -68,6 +66,15 @@ async def start_question_attempt(
     status_code=status.HTTP_201_CREATED,
     summary='Submit question answer',
     description='Creates a new question attempt and immediately applies the result.',
+    responses={
+        400: {
+            'description': (
+                'The answer cannot be submitted, for example because '
+                'the question is already solved or the attempt limit is reached.'
+            ),
+            'model': ErrorResponse,
+        },
+    },
 )
 async def submit_question_answer(
     question_id: UUID,
@@ -75,8 +82,6 @@ async def submit_question_answer(
     actor: User = Depends(get_current_user),
     use_case: SubmitQuestionAnswerUseCase = Depends(get_submit_question_answer_use_case),
 ) -> QuestionAttemptResultResponse:
-    """Создание попытки ответа на вопрос."""
-
     result = await use_case.execute(
         SubmitQuestionAnswerCommand(
             actor=actor,
@@ -106,8 +111,6 @@ async def get_question_attempt_result(
     actor: User = Depends(get_current_user),
     use_case: GetQuestionAttemptResultUseCase = Depends(get_get_question_attempt_result_use_case),
 ) -> QuestionAttemptResultResponse:
-    """Получение результата попытки ответа на вопрос."""
-
     result = await use_case.execute(
         GetQuestionAttemptResultCommand(
             actor=actor,
