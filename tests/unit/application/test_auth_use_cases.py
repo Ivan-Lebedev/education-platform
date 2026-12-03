@@ -1,4 +1,5 @@
-from uuid import uuid4
+from types import TracebackType
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -16,7 +17,7 @@ class FakeUserRepository:
     def __init__(self) -> None:
         self.items: dict[str, User] = {}
 
-    async def get_by_id(self, user_id):
+    async def get_by_id(self, user_id: UUID):
         for user in self.items.values():
             if user.id == user_id:
                 return user
@@ -33,18 +34,25 @@ class FakeUnitOfWork:
     def __init__(self) -> None:
         self.users = FakeUserRepository()
         self.committed = False
+        self.rolled_back = False
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> FakeUnitOfWork:
         return self
 
-    async def __aexit__(self, exc_type, exc, tb):
-        return None
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        if exc_type is not None:
+            await self.rollback()
 
     async def commit(self) -> None:
         self.committed = True
 
     async def rollback(self) -> None:
-        return None
+        self.rolled_back = True
 
 
 class StubPasswordHasher:
