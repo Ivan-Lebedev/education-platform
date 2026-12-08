@@ -7,13 +7,6 @@ from httpx import AsyncClient
 async def test_get_courses_returns_public_list(
     client: AsyncClient, seeded_course_tree: SimpleNamespace
 ) -> None:
-    """
-    Сценарий получения списка курсов.
-
-    Проверяет, что маршрут возвращает статус-код 200 и список, содержащий
-    только один созданный курс с ожидаемым названием.
-    """
-
     response = await client.get('/api/courses')
 
     assert response.status_code == 200
@@ -25,13 +18,6 @@ async def test_get_courses_returns_public_list(
 async def test_get_course_returns_single_course(
     client: AsyncClient, seeded_course_tree: SimpleNamespace
 ) -> None:
-    """
-    Сценарий получения курса по идентификатору.
-
-    Проверяет, что маршрут возвращает статус-код 200 и корректные данные курса
-    (идентификатор и название) для существующего курса.
-    """
-
     response = await client.get(f'/api/courses/{seeded_course_tree.course_id}')
 
     assert response.status_code == 200
@@ -41,13 +27,6 @@ async def test_get_course_returns_single_course(
 
 
 async def test_get_course_returns_404_when_course_is_missing(client: AsyncClient) -> None:
-    """
-    Сценарий запроса несуществующего курса.
-
-    Проверяет, что маршрут возвращает статус-код 404 с ожидаемым форматом ошибки
-    при запросе курса с несуществующим идентификатором.
-    """
-
     response = await client.get(f'/api/courses/{uuid4()}')
 
     assert response.status_code == 404
@@ -58,13 +37,6 @@ async def test_get_course_returns_404_when_course_is_missing(client: AsyncClient
 async def test_get_course_structure_returns_modules_sections_and_lectures(
     client: AsyncClient, seeded_course_tree: SimpleNamespace
 ) -> None:
-    """
-    Сценарий получения полной структуры курса.
-
-    Проверяет, что маршрут возвращает статус-код 200 и вложенное дерево контента
-    с курсом, модулями, секциями и лекциями в правильном порядке.
-    """
-
     response = await client.get(f'/api/courses/{seeded_course_tree.course_id}/structure')
 
     assert response.status_code == 200
@@ -78,13 +50,6 @@ async def test_get_course_structure_returns_modules_sections_and_lectures(
 async def test_get_lecture_returns_full_content(
     client: AsyncClient, seeded_course_tree: SimpleNamespace
 ) -> None:
-    """
-    Сценарий получения полной лекции по идентификатору.
-
-    Проверяет, что маршрут возвращает статус-код 200 и полный текст лекции,
-    а не сокращённую структуру навигации.
-    """
-
     response = await client.get(f'/api/lectures/{seeded_course_tree.lecture_id}')
 
     assert response.status_code == 200
@@ -93,13 +58,9 @@ async def test_get_lecture_returns_full_content(
     assert payload['content'] == seeded_course_tree.lecture_content
 
 
-async def test_delete_lecture(
-    client: AsyncClient,
-    seeded_course_tree: SimpleNamespace,
-    admin_auth_headers: dict[str, str],
+async def test_delete_lecture_removes_lecture(
+    client: AsyncClient, seeded_course_tree: SimpleNamespace, admin_auth_headers: dict[str, str]
 ) -> None:
-    "Сценарий удаления лекции по идентификатору."
-
     delete_response = await client.delete(
         f'/api/admin/lectures/{seeded_course_tree.lecture_id}',
         headers=admin_auth_headers,
@@ -123,13 +84,9 @@ async def test_delete_lecture(
     assert len(course_structure_response_payload['modules'][0]['sections'][0]['lectures']) == 0
 
 
-async def test_delete_section(
-    client: AsyncClient,
-    seeded_course_tree: SimpleNamespace,
-    admin_auth_headers: dict[str, str],
+async def test_delete_section_removes_section_with_its_lectures(
+    client: AsyncClient, seeded_course_tree: SimpleNamespace, admin_auth_headers: dict[str, str]
 ) -> None:
-    "Сценарий удаления раздела по идентификатору."
-
     delete_response = await client.delete(
         f'/api/admin/sections/{seeded_course_tree.section_id}',
         headers=admin_auth_headers,
@@ -146,13 +103,9 @@ async def test_delete_section(
     assert len(course_structure_response_payload['modules'][0]['sections']) == 0
 
 
-async def test_delete_module(
-    client: AsyncClient,
-    seeded_course_tree: SimpleNamespace,
-    admin_auth_headers: dict[str, str],
+async def test_delete_module_removes_module_with_its_sections_and_lectures(
+    client: AsyncClient, seeded_course_tree: SimpleNamespace, admin_auth_headers: dict[str, str]
 ) -> None:
-    "Сценарий удаления модуля по идентификатору."
-
     delete_response = await client.delete(
         f'/api/admin/modules/{seeded_course_tree.module_id}',
         headers=admin_auth_headers,
@@ -168,13 +121,9 @@ async def test_delete_module(
     assert len(course_structure_response_payload['modules']) == 0
 
 
-async def test_delete_course(
-    client: AsyncClient,
-    seeded_course_tree: SimpleNamespace,
-    admin_auth_headers: dict[str, str],
+async def test_delete_course_removes_course_with_its_modules_sections_and_lectures(
+    client: AsyncClient, seeded_course_tree: SimpleNamespace, admin_auth_headers: dict[str, str]
 ) -> None:
-    "Сценарий удаления курса по идентификатору."
-
     delete_response = await client.delete(
         f'/api/admin/courses/{seeded_course_tree.course_id}',
         headers=admin_auth_headers,
