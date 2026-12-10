@@ -32,6 +32,8 @@ from app.application.use_cases import (
     UpdateQuestionUseCase,
     UpdateSectionUseCase,
 )
+from app.application.use_cases.answer_options.delete_answer_option import DeleteAnswerOptionUseCase
+from app.application.use_cases.questions.delete_question import DeleteQuestionUseCase
 from app.domain.entities import User
 from app.infrastructure.database import SessionFactory, SqlAlchemyUnitOfWork
 from app.infrastructure.security.jwt_token_service import InvalidTokenError, JwtTokenService
@@ -204,6 +206,8 @@ async def get_current_user(
 
     Извлекает Bearer-токен из заголовка запроса, валидирует его через сервис токенов,
     извлекает идентификатор пользователя и загружает экземпляр пользователя из БД.
+    После загрузки пользователя транзакция чтения завершается через rollback(),
+    чтобы сразу вернуть соединение в пул.
 
     Args:
         credentials (HTTPAuthorizationCredentials | None): Учётные данные из заголовка
@@ -233,6 +237,7 @@ async def get_current_user(
         raise AuthenticationError(str(exc)) from exc
 
     user = await uow.users.get_by_id(user_id)
+    await uow.rollback()
     if user is None:
         raise AuthenticationError('User from token was not found.')
 
@@ -317,6 +322,12 @@ def get_update_question_use_case() -> UpdateQuestionUseCase:
     return UpdateQuestionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
 
 
+def get_delete_question_use_case() -> DeleteQuestionUseCase:
+    """Провайдер зависимости, возвращающий сценарий удаления вопроса из раздела модуля курса."""
+
+    return DeleteQuestionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
 def get_create_answer_option_use_case() -> CreateAnswerOptionUseCase:
     """Провайдер зависимости, возвращающий сценарий создания ответа на вопрос."""
 
@@ -327,6 +338,12 @@ def get_update_answer_option_use_case() -> UpdateAnswerOptionUseCase:
     """Провайдер зависимости, возвращающий сценарий обновления ответа на вопрос."""
 
     return UpdateAnswerOptionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
+
+
+def get_delete_answer_option_use_case() -> DeleteAnswerOptionUseCase:
+    """Провайдер зависимости, возвращающий сценарий удаления ответа на вопрос."""
+
+    return DeleteAnswerOptionUseCase(uow=SqlAlchemyUnitOfWork(session_factory=SessionFactory))
 
 
 def get_start_question_attempt_use_case() -> StartQuestionAttemptUseCase:

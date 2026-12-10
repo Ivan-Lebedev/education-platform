@@ -2,6 +2,10 @@ from .answer_options.create_answer_option import (
     CreateAnswerOptionCommand,
     CreateAnswerOptionUseCase,
 )
+from .answer_options.delete_answer_option import (
+    DeleteAnswerOptionCommand,
+    DeleteAnswerOptionUseCase,
+)
 from .answer_options.update_answer_option import (
     UpdateAnswerOptionCommand,
     UpdateAnswerOptionUseCase,
@@ -34,6 +38,7 @@ from .question_attempts.submit_question_answer import (
     SubmitQuestionAnswerUseCase,
 )
 from .questions.create_question import CreateQuestionCommand, CreateQuestionUseCase
+from .questions.delete_question import DeleteQuestionCommand, DeleteQuestionUseCase
 from .questions.update_question import UpdateQuestionCommand, UpdateQuestionUseCase
 from .sections.create_section import CreateSectionCommand, CreateSectionUseCase
 from .sections.delete_section import DeleteSectionCommand, DeleteSectionUseCase
@@ -42,6 +47,8 @@ from .sections.update_section import UpdateSectionCommand, UpdateSectionUseCase
 __all__ = [
     'CreateAnswerOptionCommand',
     'CreateAnswerOptionUseCase',
+    'DeleteAnswerOptionCommand',
+    'DeleteAnswerOptionUseCase',
     'UpdateAnswerOptionCommand',
     'UpdateAnswerOptionUseCase',
     'LoginUserCommand',
@@ -82,6 +89,8 @@ __all__ = [
     'SubmitQuestionAnswerUseCase',
     'CreateQuestionCommand',
     'CreateQuestionUseCase',
+    'DeleteQuestionCommand',
+    'DeleteQuestionUseCase',
     'UpdateQuestionCommand',
     'UpdateQuestionUseCase',
     'CreateSectionCommand',

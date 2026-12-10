@@ -3,8 +3,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from uuid import UUID
 
-from app.domain.entities.answer_option import AnswerOption
-from app.domain.entities.question_attempt import QuestionResultStatus
+from app.domain.entities import AnswerOption, QuestionResultStatus
 from app.domain.exceptions import (
     InvalidQuestionError,
     InvalidQuestionResultError,

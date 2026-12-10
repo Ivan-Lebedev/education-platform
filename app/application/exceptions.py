@@ -43,7 +43,8 @@ class AnswerOptionNotFoundError(ApplicationError):
 
 class QuestionAlreadyUsedError(ApplicationError):
     """
-    Исключение, возникающее при попытке изменить вопрос, уже вошедший в реальный учебный процесс.
+    Исключение, возникающее при попытке изменить или удалить вопрос,
+    уже вошедший в реальный учебный процесс.
     """
 
 

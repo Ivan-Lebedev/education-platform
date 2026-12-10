@@ -7,6 +7,10 @@ from app.application.use_cases import (
     CreateAnswerOptionUseCase,
     CreateQuestionCommand,
     CreateQuestionUseCase,
+    DeleteAnswerOptionCommand,
+    DeleteAnswerOptionUseCase,
+    DeleteQuestionCommand,
+    DeleteQuestionUseCase,
     UpdateAnswerOptionCommand,
     UpdateAnswerOptionUseCase,
     UpdateQuestionCommand,
@@ -17,6 +21,8 @@ from app.presentation.api.dependencies import (
     get_create_answer_option_use_case,
     get_create_question_use_case,
     get_current_author_or_admin,
+    get_delete_answer_option_use_case,
+    get_delete_question_use_case,
     get_update_answer_option_use_case,
     get_update_question_use_case,
 )
@@ -52,6 +58,12 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary='Create question',
     description='Creates a new interactive question inside the selected section.',
+    responses={
+        404: {
+            'description': 'Section was not found.',
+            'model': ErrorResponse,
+        },
+    },
 )
 async def create_question(
     section_id: UUID,
@@ -85,6 +97,10 @@ async def create_question(
             ),
             'model': ErrorResponse,
         },
+        404: {
+            'description': 'Question was not found.',
+            'model': ErrorResponse,
+        },
     },
 )
 async def update_question(
@@ -107,12 +123,44 @@ async def update_question(
     return QuestionResponse.model_validate(result)
 
 
+@router.delete(
+    '/questions/{question_id}',
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary='Delete question',
+    description='Delete an existing question if it can still be deleted safely.',
+    responses={
+        400: {
+            'description': (
+                'The answer cannot be deleted, for example because the question is already solved.'
+            ),
+            'model': ErrorResponse,
+        },
+        404: {
+            'description': 'Question was not found.',
+            'model': ErrorResponse,
+        },
+    },
+)
+async def delete_question(
+    question_id: UUID,
+    actor: User = Depends(get_current_author_or_admin),
+    use_case: DeleteQuestionUseCase = Depends(get_delete_question_use_case),
+) -> None:
+    await use_case.execute(DeleteQuestionCommand(actor=actor, question_id=question_id))
+
+
 @router.post(
     '/questions/{question_id}/answer-options',
     response_model=AnswerOptionResponse,
     status_code=status.HTTP_201_CREATED,
     summary='Create answer option',
     description='Adds a new answer option to the selected question.',
+    responses={
+        404: {
+            'description': 'Question was not found.',
+            'model': ErrorResponse,
+        },
+    },
 )
 async def create_answer_option(
     question_id: UUID,
@@ -137,6 +185,12 @@ async def create_answer_option(
     response_model=AnswerOptionResponse,
     summary='Update answer option',
     description='Updates an existing answer option if the question was not used yet.',
+    responses={
+        404: {
+            'description': 'Answer option was not found.',
+            'model': ErrorResponse,
+        },
+    },
 )
 async def update_answer_option(
     answer_option_id: UUID,
@@ -154,3 +208,32 @@ async def update_answer_option(
         )
     )
     return AnswerOptionResponse.model_validate(result)
+
+
+@router.delete(
+    '/answer-options/{answer_option_id}',
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary='Delete answer option',
+    description='Delete an existing answer option if it can still be deleted safely.',
+    responses={
+        400: {
+            'description': (
+                'The answer option cannot be deleted, '
+                'for example because its question is already solved.'
+            ),
+            'model': ErrorResponse,
+        },
+        404: {
+            'description': 'Answer option was not found.',
+            'model': ErrorResponse,
+        },
+    },
+)
+async def delete_answer_option(
+    answer_option_id: UUID,
+    actor: User = Depends(get_current_author_or_admin),
+    use_case: DeleteAnswerOptionUseCase = Depends(get_delete_answer_option_use_case),
+) -> None:
+    await use_case.execute(
+        DeleteAnswerOptionCommand(actor=actor, answer_option_id=answer_option_id)
+    )

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, status
 
 from app.application.use_cases import (
     CreateCourseCommand,
@@ -153,9 +153,8 @@ async def delete_course(
     course_id: UUID,
     actor: User = Depends(get_current_author_or_admin),
     use_case: DeleteCourseUseCase = Depends(get_delete_course_use_case),
-) -> Response:
+) -> None:
     await use_case.execute(DeleteCourseCommand(actor=actor, course_id=course_id))
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -243,9 +242,8 @@ async def delete_module(
     module_id: UUID,
     actor: User = Depends(get_current_author_or_admin),
     use_case: DeleteModuleUseCase = Depends(get_delete_module_use_case),
-) -> Response:
+) -> None:
     await use_case.execute(DeleteModuleCommand(actor=actor, module_id=module_id))
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -333,9 +331,8 @@ async def delete_section(
     section_id: UUID,
     actor: User = Depends(get_current_author_or_admin),
     use_case: DeleteSectionUseCase = Depends(get_delete_section_use_case),
-) -> Response:
+) -> None:
     await use_case.execute(DeleteSectionCommand(actor=actor, section_id=section_id))
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -423,6 +420,5 @@ async def delete_lecture(
     lecture_id: UUID,
     actor: User = Depends(get_current_author_or_admin),
     use_case: DeleteLectureUseCase = Depends(get_delete_lecture_use_case),
-) -> Response:
+) -> None:
     await use_case.execute(DeleteLectureCommand(actor=actor, lecture_id=lecture_id))
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
