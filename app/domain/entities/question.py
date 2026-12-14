@@ -3,13 +3,15 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from uuid import UUID
 
-from app.domain.entities import AnswerOption, QuestionResultStatus
 from app.domain.exceptions import (
     InvalidQuestionError,
     InvalidQuestionResultError,
     QuestionAlreadySolvedError,
     QuestionAttemptLimitExceededError,
 )
+
+from .answer_option import AnswerOption
+from .question_attempt import QuestionResultStatus
 
 
 class QuestionType(StrEnum):
