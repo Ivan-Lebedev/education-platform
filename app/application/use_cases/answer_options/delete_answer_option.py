@@ -44,7 +44,7 @@ class DeleteAnswerOptionUseCase:
             has_attempts = await self.uow.question_attempts.exists_by_question_id(question.id)
             if has_attempts:
                 raise QuestionAlreadyUsedError(
-                    'Question already has student attempts '
+                    'Answer option already has student attempts '
                     'and answer option cannot be removed safely.'
                 )
 

@@ -36,7 +36,7 @@ class DeleteQuestionUseCase:
             has_attempts = await self.uow.question_attempts.exists_by_question_id(question.id)
             if has_attempts:
                 raise QuestionAlreadyUsedError(
-                    'Question already has student attempts and cannot be changed safely.'
+                    'Question already has student attempts and cannot be removed safely.'
                 )
 
             for answer_option_id in question.answer_option_ids:

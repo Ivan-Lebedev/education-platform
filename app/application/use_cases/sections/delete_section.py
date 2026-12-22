@@ -3,7 +3,7 @@ from uuid import UUID
 
 from app.application.interfaces.unit_of_work import UnitOfWork
 from app.application.services.course_access_service import CourseAccessService
-from app.application.use_cases.utils import delete_section_lectures
+from app.application.use_cases.utils import delete_section_lectures_questions_and_answer_options
 from app.domain.entities import User
 
 
@@ -29,7 +29,9 @@ class DeleteSectionUseCase:
                 section_id=command.section_id,
             )
 
-            await delete_section_lectures(section=section, uow=self.uow)
+            await delete_section_lectures_questions_and_answer_options(
+                section=section, uow=self.uow
+            )
 
             await self.uow.sections.remove(command.section_id)
 

@@ -418,9 +418,14 @@ async def seeded_interactive_tree(
     module_id = str(uuid4())
     section_id = str(uuid4())
     lecture_id = str(uuid4())
-    question_id = str(uuid4())
-    wrong_option_id = str(uuid4())
-    correct_option_id = str(uuid4())
+    single_choice_question_id = str(uuid4())
+    single_choice_question_wrong_option_1_id = str(uuid4())
+    single_choice_question_wrong_option_2_id = str(uuid4())
+    single_choice_question_correct_option_id = str(uuid4())
+    multiple_choice_question_id = str(uuid4())
+    multiple_choice_question_wrong_option_id = str(uuid4())
+    multiple_choice_question_correct_option_1_id = str(uuid4())
+    multiple_choice_question_correct_option_2_id = str(uuid4())
 
     async with session_factory() as session:
         course = CourseModel(
@@ -450,8 +455,8 @@ async def seeded_interactive_tree(
             content='Lecture content',
             position=1,
         )
-        question = QuestionModel(
-            id=question_id,
+        single_choice_question = QuestionModel(
+            id=single_choice_question_id,
             section_id=section_id,
             text='Which method reads a resource?',
             position=1,
@@ -459,18 +464,55 @@ async def seeded_interactive_tree(
             max_attempts=2,
             reward_points=5,
         )
-        wrong_option = AnswerOptionModel(
-            id=wrong_option_id,
-            question_id=question_id,
+        single_choice_question_wrong_option_1 = AnswerOptionModel(
+            id=single_choice_question_wrong_option_1_id,
+            question_id=single_choice_question_id,
+            text='POST',
+            position=2,
+            is_correct=False,
+        )
+        single_choice_question_wrong_option_2 = AnswerOptionModel(
+            id=single_choice_question_wrong_option_2_id,
+            question_id=single_choice_question_id,
+            text='PUT',
+            position=3,
+            is_correct=False,
+        )
+        single_choice_question_correct_option = AnswerOptionModel(
+            id=single_choice_question_correct_option_id,
+            question_id=single_choice_question_id,
+            text='GET',
+            position=3,
+            is_correct=True,
+        )
+        multiple_choice_question = QuestionModel(
+            id=multiple_choice_question_id,
+            section_id=section_id,
+            text='Which methods update a resource?',
+            position=2,
+            question_type='multiple_choice',
+            max_attempts=2,
+            reward_points=5,
+        )
+        multiple_choice_question_wrong_option = AnswerOptionModel(
+            id=multiple_choice_question_wrong_option_id,
+            question_id=multiple_choice_question_id,
             text='POST',
             position=1,
             is_correct=False,
         )
-        correct_option = AnswerOptionModel(
-            id=correct_option_id,
-            question_id=question_id,
-            text='GET',
+        multiple_choice_question_correct_option_1 = AnswerOptionModel(
+            id=multiple_choice_question_correct_option_1_id,
+            question_id=multiple_choice_question_id,
+            text='PUT',
             position=2,
+            is_correct=True,
+        )
+        multiple_choice_question_correct_option_2 = AnswerOptionModel(
+            id=multiple_choice_question_correct_option_2_id,
+            question_id=multiple_choice_question_id,
+            text='PATCH',
+            position=3,
             is_correct=True,
         )
 
@@ -480,9 +522,14 @@ async def seeded_interactive_tree(
                 module,
                 section,
                 lecture,
-                question,
-                wrong_option,
-                correct_option,
+                single_choice_question,
+                single_choice_question_wrong_option_1,
+                single_choice_question_wrong_option_2,
+                single_choice_question_correct_option,
+                multiple_choice_question,
+                multiple_choice_question_wrong_option,
+                multiple_choice_question_correct_option_1,
+                multiple_choice_question_correct_option_2,
             ]
         )
         await session.commit()
@@ -492,7 +539,37 @@ async def seeded_interactive_tree(
         module_id=module_id,
         section_id=section_id,
         lecture_id=lecture_id,
-        question_id=question_id,
-        wrong_option_id=wrong_option_id,
-        correct_option_id=correct_option_id,
+        single_choice_question_id=single_choice_question_id,
+        single_choice_question_wrong_option_1_id=single_choice_question_wrong_option_1_id,
+        single_choice_question_wrong_option_2_id=single_choice_question_wrong_option_2_id,
+        single_choice_question_correct_option_id=single_choice_question_correct_option_id,
+        multiple_choice_question_id=multiple_choice_question_id,
+        multiple_choice_question_wrong_option_id=multiple_choice_question_wrong_option_id,
+        multiple_choice_question_correct_option_1_id=multiple_choice_question_correct_option_1_id,
+        multiple_choice_question_correct_option_2_id=multiple_choice_question_correct_option_2_id,
     )
+
+
+@pytest_asyncio.fixture
+async def seeded_question_attempt(
+    session_factory: async_sessionmaker[AsyncSession],
+    seeded_student_user: UserModel,
+    seeded_interactive_tree: SimpleNamespace,
+) -> SimpleNamespace:
+    question_attempt_id = str(uuid4())
+
+    async with session_factory() as session:
+        question_attempt = QuestionAttemptModel(
+            id=question_attempt_id,
+            question_id=seeded_interactive_tree.single_choice_question_id,
+            student_id=seeded_student_user.id,
+            attempt_number=1,
+            selected_option_ids=[seeded_interactive_tree.single_choice_question_correct_option_id],
+            result_status='correct',
+            awarded_points=5,
+        )
+
+        session.add(question_attempt)
+        await session.commit()
+
+    return SimpleNamespace(question_attempt_id=question_attempt_id)

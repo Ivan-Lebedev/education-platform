@@ -9,16 +9,16 @@ async def test_get_question_attempt_returns_question_state(
     seeded_interactive_tree: SimpleNamespace,
 ) -> None:
     response = await client.get(
-        f'/api/learning/questions/{seeded_interactive_tree.question_id}/attempt',
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempt',
         headers=student_auth_headers,
     )
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload['question_id'] == seeded_interactive_tree.question_id
+    assert payload['question_id'] == seeded_interactive_tree.single_choice_question_id
     assert payload['can_submit'] is True
     assert payload['is_solved'] is False
-    assert len(payload['answer_options']) == 2
+    assert len(payload['answer_options']) == 3
 
 
 async def test_submit_question_answer_returns_created_attempt(
@@ -27,16 +27,22 @@ async def test_submit_question_answer_returns_created_attempt(
     seeded_interactive_tree: SimpleNamespace,
 ) -> None:
     response = await client.post(
-        f'/api/learning/questions/{seeded_interactive_tree.question_id}/attempts',
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempts',
         headers=student_auth_headers,
-        json={'selected_option_ids': [seeded_interactive_tree.correct_option_id]},
+        json={
+            'selected_option_ids': [
+                seeded_interactive_tree.single_choice_question_correct_option_id
+            ]
+        },
     )
 
     assert response.status_code == 201
     payload = response.json()
     assert payload['result_status'] == 'correct'
     assert payload['awarded_points'] == 5
-    assert payload['selected_option_ids'] == [seeded_interactive_tree.correct_option_id]
+    assert payload['selected_option_ids'] == (
+        [seeded_interactive_tree.single_choice_question_correct_option_id]
+    )
 
 
 async def test_get_question_attempt_result_returns_previous_attempt(
@@ -45,9 +51,13 @@ async def test_get_question_attempt_result_returns_previous_attempt(
     seeded_interactive_tree: SimpleNamespace,
 ):
     submit_response = await client.post(
-        f'/api/learning/questions/{seeded_interactive_tree.question_id}/attempts',
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempts',
         headers=student_auth_headers,
-        json={'selected_option_ids': [seeded_interactive_tree.correct_option_id]},
+        json={
+            'selected_option_ids': [
+                seeded_interactive_tree.single_choice_question_correct_option_id
+            ]
+        },
     )
     attempt_id = submit_response.json()['attempt_id']
 
@@ -66,7 +76,7 @@ async def test_foreign_author_cannot_update_question(
     seeded_interactive_tree: SimpleNamespace,
 ):
     response = await client.put(
-        f'/api/admin/questions/{seeded_interactive_tree.question_id}',
+        f'/api/admin/questions/{seeded_interactive_tree.single_choice_question_id}',
         headers=other_author_auth_headers,
         json={
             'text': 'Changed foreign question',

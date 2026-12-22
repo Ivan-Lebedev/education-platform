@@ -137,3 +137,192 @@ async def test_delete_course_removes_course_with_its_modules_sections_and_lectur
     course_structure_response_payload = course_structure_response.json()
     assert course_structure_response_payload['error'] == 'course_not_found'
     assert course_structure_response_payload['message'] == 'Course not found.'
+
+
+async def test_delete_question_removes_question_with_its_answer_options(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    admin_auth_headers: dict[str, str],
+) -> None:
+    delete_response = await client.delete(
+        f'/api/admin/questions/{seeded_interactive_tree.single_choice_question_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_response.status_code == 204
+
+    course_structure_response = await client.get(
+        f'/api/courses/{seeded_interactive_tree.course_id}/structure'
+    )
+    assert course_structure_response.status_code == 200
+    course_structure_response_payload = course_structure_response.json()
+    assert course_structure_response_payload['id'] == seeded_interactive_tree.course_id
+    assert len(course_structure_response_payload['modules']) == 1
+    assert len(course_structure_response_payload['modules'][0]['sections']) == 1
+    assert len(course_structure_response_payload['modules'][0]['sections'][0]['lectures']) == 1
+    question_ids = course_structure_response_payload['modules'][0]['sections'][0]['question_ids']
+    assert seeded_interactive_tree.single_choice_question_id not in question_ids
+    assert seeded_interactive_tree.multiple_choice_question_id in question_ids
+
+    delete_wrong_answer_option_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_1_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_wrong_answer_option_response.status_code == 404
+    delete_answer_option_response_payload = delete_wrong_answer_option_response.json()
+    assert delete_answer_option_response_payload['error'] == 'answer_option_not_found'
+    assert delete_answer_option_response_payload['message'] == 'Answer option not found.'
+
+    delete_correct_answer_option_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_correct_option_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_correct_answer_option_response.status_code == 404
+    delete_correct_answer_option_response_payload = delete_correct_answer_option_response.json()
+    assert delete_correct_answer_option_response_payload['error'] == 'answer_option_not_found'
+    assert delete_correct_answer_option_response_payload['message'] == 'Answer option not found.'
+
+
+async def test_delete_question_raises_already_used_when_attempts_exist(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    seeded_question_attempt: SimpleNamespace,
+    author_auth_headers: dict[str, str],
+) -> None:
+    delete_question_response = await client.delete(
+        f'/api/admin/questions/{seeded_interactive_tree.single_choice_question_id}',
+        headers=author_auth_headers,
+    )
+    assert delete_question_response.status_code == 400
+    delete_question_response_payload = delete_question_response.json()
+    assert delete_question_response_payload['error'] == 'application_error'
+    assert delete_question_response_payload['message'] == (
+        'Question already has student attempts and cannot be removed safely.'
+    )
+
+    structure_response_after_attempt_delete_question = await client.get(
+        f'/api/courses/{seeded_interactive_tree.course_id}/structure'
+    )
+    assert structure_response_after_attempt_delete_question.status_code == 200
+    structure_response_payload = structure_response_after_attempt_delete_question.json()
+    assert (
+        seeded_interactive_tree.single_choice_question_id
+        in (structure_response_payload['modules'][0]['sections'][0]['question_ids'])
+    )
+
+
+async def test_delete_answer_option_removes_answer_option(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    admin_auth_headers: dict[str, str],
+    student_auth_headers: dict[str, str],
+) -> None:
+    delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_1_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_response.status_code == 204
+
+    repeat_delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_1_id}',
+        headers=admin_auth_headers,
+    )
+    assert repeat_delete_response.status_code == 404
+    repeat_delete_response_payload = repeat_delete_response.json()
+    assert repeat_delete_response_payload['error'] == 'answer_option_not_found'
+    assert repeat_delete_response_payload['message'] == 'Answer option not found.'
+
+    check_count_answer_option_response = await client.get(
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempt',
+        headers=student_auth_headers,
+    )
+    assert check_count_answer_option_response.status_code == 200
+    assert len(check_count_answer_option_response.json()['answer_options']) == 2
+
+
+async def test_delete_answer_option_raises_invalid_question_when_question_has_less_two_options(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    admin_auth_headers: dict[str, str],
+    student_auth_headers: dict[str, str],
+) -> None:
+    first_delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_1_id}',
+        headers=admin_auth_headers,
+    )
+    assert first_delete_response.status_code == 204
+
+    second_delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_2_id}',
+        headers=admin_auth_headers,
+    )
+    assert second_delete_response.status_code == 400
+    second_delete_response_payload = second_delete_response.json()
+    assert second_delete_response_payload['error'] == 'domain_error'
+    assert second_delete_response_payload['message'] == (
+        'Question must have at least two answer options.'
+    )
+
+    check_count_answer_option_response = await client.get(
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempt',
+        headers=student_auth_headers,
+    )
+    assert check_count_answer_option_response.status_code == 200
+    assert len(check_count_answer_option_response.json()['answer_options']) == 2
+
+
+async def test_delete_answer_option_raises_invalid_question_when_multiple_choice_question_has_less_two_correct_option(  # noqa: E501
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    admin_auth_headers: dict[str, str],
+    student_auth_headers: dict[str, str],
+) -> None:
+    delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.multiple_choice_question_correct_option_2_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_response.status_code == 400
+    delete_response_payload = delete_response.json()
+    assert delete_response_payload['error'] == 'domain_error'
+    assert delete_response_payload['message'] == (
+        'Multiple choice question must have at least two correct answer options.'
+    )
+
+    check_count_answer_option_response = await client.get(
+        f'/api/learning/questions/{seeded_interactive_tree.multiple_choice_question_id}/attempt',
+        headers=student_auth_headers,
+    )
+    assert check_count_answer_option_response.status_code == 200
+    assert len(check_count_answer_option_response.json()['answer_options']) == 3
+
+
+async def test_delete_answer_option_raises_already_used_when_attempts_exist(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    seeded_question_attempt: SimpleNamespace,
+    author_auth_headers: dict[str, str],
+    student_auth_headers: dict[str, str],
+) -> None:
+    delete_answer_option_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_wrong_option_2_id}',
+        headers=author_auth_headers,
+    )
+    assert delete_answer_option_response.status_code == 400
+    delete_answer_option_response_payload = delete_answer_option_response.json()
+    assert delete_answer_option_response_payload['error'] == 'application_error'
+    assert delete_answer_option_response_payload['message'] == (
+        'Answer option already has student attempts and answer option cannot be removed safely.'
+    )
+
+    attempt_after_delete_response = await client.get(
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempt',
+        headers=student_auth_headers,
+    )
+    assert attempt_after_delete_response.status_code == 200
+    attempt_after_delete_response_payload = attempt_after_delete_response.json()
+    available_answer_option_ids = [
+        option['id'] for option in attempt_after_delete_response_payload['answer_options']
+    ]
+    assert (
+        seeded_interactive_tree.single_choice_question_wrong_option_2_id
+        in available_answer_option_ids
+    )
