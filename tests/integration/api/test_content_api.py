@@ -270,7 +270,32 @@ async def test_delete_answer_option_raises_invalid_question_when_question_has_le
     assert len(check_count_answer_option_response.json()['answer_options']) == 2
 
 
-async def test_delete_answer_option_raises_invalid_question_when_multiple_choice_question_has_less_two_correct_option(  # noqa: E501
+async def test_delete_answer_option_raises_invalid_question_when_question_has_not_correct_option(
+    client: AsyncClient,
+    seeded_interactive_tree: SimpleNamespace,
+    admin_auth_headers: dict[str, str],
+    student_auth_headers: dict[str, str],
+) -> None:
+    delete_response = await client.delete(
+        f'/api/admin/answer-options/{seeded_interactive_tree.single_choice_question_correct_option_id}',
+        headers=admin_auth_headers,
+    )
+    assert delete_response.status_code == 400
+    delete_response_payload = delete_response.json()
+    assert delete_response_payload['error'] == 'domain_error'
+    assert delete_response_payload['message'] == (
+        'Question must have at least one correct answer option.'
+    )
+
+    check_count_answer_option_response = await client.get(
+        f'/api/learning/questions/{seeded_interactive_tree.single_choice_question_id}/attempt',
+        headers=student_auth_headers,
+    )
+    assert check_count_answer_option_response.status_code == 200
+    assert len(check_count_answer_option_response.json()['answer_options']) == 3
+
+
+async def test_delete_answer_option_raises_invalid_question_when_multiple_choice_question_has_fewer_two_correct_option(  # noqa: E501
     client: AsyncClient,
     seeded_interactive_tree: SimpleNamespace,
     admin_auth_headers: dict[str, str],
